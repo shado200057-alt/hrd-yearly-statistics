@@ -1,0 +1,39 @@
+name: 연도별 교육실적 대시보드 갱신
+
+on:
+  schedule:
+    # 매일 07:20 KST = 22:20 UTC (전날). 다른 대시보드와 겹치지 않게 분리
+    - cron: '20 22 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hrd-yearly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: 노션에서 읽어 index.html 생성
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          TZ: Asia/Seoul
+        run: python3 scripts/build.py
+      - name: 변경분 커밋 (Netlify 자동 배포 트리거)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- index.html data/latest.json; then
+            echo "변경 없음 — 커밋 생략"
+          else
+            git add index.html data/latest.json
+            git commit -m "연도별 교육실적 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+            git push
+          fi
