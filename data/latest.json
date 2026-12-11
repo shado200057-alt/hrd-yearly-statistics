@@ -76,7 +76,7 @@
       "headcount": null,
       "plan": 119950000,
       "actual": 117116750,
-      "hours": 11360,
+      "hours": 11360.0,
       "workHours": null,
       "revenue": null,
       "source": "DB 연동"
