@@ -88,6 +88,12 @@ def norm_course(page):
     }
 
 
+def number(x):
+    if x is None:
+        return "-"
+    return str(int(x)) if float(x).is_integer() else f"{x:g}"
+
+
 def js(v):
     return json.dumps(v, ensure_ascii=False)
 
@@ -130,9 +136,46 @@ def main() -> None:
     if missing_workhours:
         note += f" {', '.join(missing_workhours)}년은 총 근무시간 미입력으로 교육 인시율이 계산되지 않습니다."
 
+    cur = next((r for r in rows if r["year"] == CURRENT_YEAR), None)
+
+    # 결론 문장 — 데이터에서 계산 (2026 총 교육시간의 작년 대비 비교는 넣지 않는다)
+    def rate_of(row):
+        if not row or not row.get("plan") or row.get("actual") is None:
+            return None
+        return round(row["actual"] / row["plan"] * 100, 1)
+
+    prev_rows = {r["year"]: r for r in rows if r["year"] < CURRENT_YEAR}
+    y2025 = prev_rows.get(CURRENT_YEAR - 1)
+    rate25 = rate_of(y2025)
+    per25 = (round(y2025["hours"] / y2025["headcount"], 1)
+             if y2025 and y2025.get("hours") and y2025.get("headcount") else None)
+
+    streak = 0
+    for y in range(CURRENT_YEAR - 1, 2018, -1):
+        cur_rate, prev_rate = rate_of(prev_rows.get(y)), rate_of(prev_rows.get(y - 1))
+        if cur_rate is not None and prev_rate is not None and cur_rate > prev_rate:
+            streak += 1
+        else:
+            break
+
+    rate26 = rate_of(cur)
+    conclusion = ""
+    if rate25 is not None:
+        conclusion = f"{CURRENT_YEAR - 1}년 집행률 <b>{rate25}%</b>"
+        if per25 is not None:
+            conclusion += f", 1인당 <b>{number(per25)}시간</b>"
+        conclusion += f"으로 {streak}년째 우상향입니다." if streak >= 2 else "입니다."
+    if rate26 is not None:
+        month = datetime.now(KST).month
+        joiner = " " if conclusion else ""
+        conclusion += f"{joiner}{CURRENT_YEAR}년은 {month}월인데 예산을 <b>{rate26}%</b> 집행했습니다."
+    if not conclusion:
+        conclusion = "실적 데이터가 입력되면 요약 문장이 표시됩니다."
+
     with open(TEMPLATE, encoding="utf-8") as f:
         html = f.read()
     html = html.replace("{{BASIS_DATE}}", datetime.now(KST).strftime("%Y-%m-%d"))
+    html = html.replace("{{CONCLUSION}}", conclusion)
     html = html.replace("{{DATA_JS}}", js(rows))
     html = html.replace("{{DB_NOTE}}", note)
 

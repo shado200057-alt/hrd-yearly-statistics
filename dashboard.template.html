@@ -38,6 +38,9 @@
   .header{margin-bottom:16px;}
   .header h1{font-size:27px; font-weight:800; color:var(--navy); letter-spacing:-0.3px;}
   .badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; background:#EEF2FF; color:#4338CA; margin-left:8px;}
+  .conclusion{background:var(--card); border:1px solid var(--line); border-left:3px solid var(--c-actual); border-radius:14px;
+               padding:14px 18px; font-size:13.5px; line-height:1.65; color:#334155; margin-bottom:18px;}
+  .conclusion b{color:var(--navy);}
   .core-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;}
   .core-title{font-size:15px; font-weight:700; color:var(--navy);}
   .updated{font-size:13px; color:var(--sub); text-align:right;}
@@ -116,6 +119,8 @@
     <h1>📈 연도별 교육 실적 대시보드<span class="badge">2019–2025</span></h1>
   </div>
 
+  <div class="conclusion">{{CONCLUSION}}</div>
+
   <div class="core-row">
     <div class="core-title">핵심 지표 (2025년 기준, 전년 대비)</div>
     <div class="updated">기준일 {{BASIS_DATE}}</div>
@@ -123,17 +128,17 @@
 
   <div class="kpi-grid" id="kpiGrid"></div>
 
-  <div class="section">
-    <div class="section-title">예산 계획 vs 실적 추이</div>
-    <div class="section-sub">연도별 교육 예산 계획 및 실적 (단위: 백만원)</div>
-    <div class="gbars" id="budgetBars"></div>
-    <div class="legend">
-      <div class="legend-item"><span class="dot" style="background:var(--c-plan)"></span>예산 계획</div>
-      <div class="legend-item"><span class="dot" style="background:var(--c-actual)"></span>예산 실적</div>
-    </div>
-  </div>
-
   <div class="row-2">
+    <div class="section">
+      <div class="section-title">예산 계획 vs 실적 추이</div>
+      <div class="section-sub">연도별 교육 예산 계획 및 실적 (단위: 백만원)</div>
+      <div class="gbars" id="budgetBars"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:var(--c-plan)"></span>예산 계획</div>
+        <div class="legend-item"><span class="dot" style="background:var(--c-actual)"></span>예산 실적</div>
+      </div>
+    </div>
+
     <div class="section">
       <div class="section-title">교육 인시율 추이</div>
       <div class="section-sub">총 교육시간 ÷ 총 근무시간 × 100 (%)</div>
@@ -142,7 +147,9 @@
       </div>
       <div class="line-labels" id="manhourLabels"></div>
     </div>
+  </div>
 
+  <div class="row-2">
     <div class="section">
       <div class="section-title">교육 투자율 추이</div>
       <div class="section-sub">예산 실적 ÷ 매출액 × 100 (%)</div>
@@ -151,12 +158,12 @@
       </div>
       <div class="line-labels" id="investLabels"></div>
     </div>
-  </div>
 
-  <div class="section">
-    <div class="section-title">총 교육시간 &amp; 1인당 평균 교육시간</div>
-    <div class="section-sub">막대: 전사 총 교육시간(h) · 상단 숫자: 1인당 평균(h)</div>
-    <div class="hbars" id="hoursBars"></div>
+    <div class="section">
+      <div class="section-title">총 교육시간 &amp; 1인당 평균 교육시간</div>
+      <div class="section-sub">막대: 전사 총 교육시간(h) · 상단 숫자: 1인당 평균(h)</div>
+      <div class="hbars" id="hoursBars"></div>
+    </div>
   </div>
 
   <div class="section">
