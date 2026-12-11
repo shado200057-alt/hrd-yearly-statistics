@@ -6,7 +6,9 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=33eb5190-8e6b-4a42-a9fe-9c0b15e04cd6
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>연도별 교육 실적 대시보드</title>
+<title>연도별 교육실적 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap');
 
@@ -31,13 +33,16 @@
     background:var(--bg);
     color:var(--text);
     line-height:1.5;
-    padding:32px 24px 80px;
+    padding:0;
   }
-  .wrap{max-width:1180px; margin:0 auto;}
+  .wrap{max-width:1280px; margin:0 auto; padding:40px 32px 60px;}
 
-  .header{margin-bottom:16px;}
-  .header h1{font-size:27px; font-weight:800; color:var(--navy); letter-spacing:-0.3px;}
-  .badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; background:#EEF2FF; color:#4338CA; margin-left:8px;}
+  /* 공통 헤더 — 채용·2026 교육·연도별 대시보드 동일 */
+  .dash-head{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:20px;}
+  .dash-head h1{font-size:28px; font-weight:800; letter-spacing:-0.5px; line-height:1.25; color:#111827;}
+  .dash-head h1 .yr{display:inline-block; font-size:13px; font-weight:700; color:#1d4ed8; background:#dbe6fb; border-radius:12px; padding:3px 10px; margin-left:10px; vertical-align:5px; letter-spacing:0;}
+  .dash-head .basis{font-size:13px; color:#6b7280; white-space:nowrap; padding-bottom:4px;}
+  @media (max-width:680px){ .dash-head{flex-direction:column; align-items:flex-start; gap:6px;} }
   .conclusion{background:var(--card); border:1px solid var(--line); border-left:3px solid var(--c-actual); border-radius:14px;
                padding:14px 18px; font-size:13.5px; line-height:1.65; color:#334155; margin-bottom:18px;}
   .conclusion b{color:var(--navy);}
@@ -59,33 +64,14 @@
   .section-title{font-size:16px; font-weight:700; color:var(--navy); margin-bottom:4px;}
   .section-sub{font-size:13px; color:var(--sub); margin-bottom:20px;}
   .row-2{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  .row-2 > .section{min-width:0;}
 
-  /* grouped bar chart (budget) */
-  .gbars{display:flex; align-items:flex-end; gap:14px; height:190px; padding-top:24px;}
-  .gbar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%;}
-  .gbar-pair{display:flex; align-items:flex-end; gap:3px; height:100%; width:100%; justify-content:center;}
-  .gbar{width:14px; border-radius:3px 3px 0 0; position:relative;}
-  .gbar-val{position:absolute; top:-16px; left:50%; transform:translateX(-50%); font-size:9.5px; font-weight:700; color:var(--navy); white-space:nowrap;}
-  .gbar-year{font-size:12px; color:var(--sub); margin-top:8px; font-weight:600;}
+  .chart-box{position:relative; height:250px; margin-top:4px;}
 
   .legend{display:flex; justify-content:center; gap:18px; flex-wrap:wrap; margin-top:18px; padding-top:14px; border-top:1px solid var(--line);}
   .legend-item{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--sub); font-weight:600;}
   .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
-  .dash{width:14px; height:2px; display:inline-block;}
-
-  /* line chart */
-  .linechart-wrap{width:100%; overflow-x:auto;}
-  .linechart{width:100%; height:200px; display:block;}
-  .line-labels{display:flex; justify-content:space-between; margin-top:6px; padding:0 2px;}
-  .line-labels span{font-size:12px; color:var(--sub); font-weight:600; flex:1; text-align:center;}
-
-  /* bar+dot combo (hours) */
-  .hbars{display:flex; align-items:flex-end; gap:12px; height:190px; padding-top:24px;}
-  .hbar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; position:relative;}
-  .hbar{width:100%; max-width:36px; border-radius:4px 4px 0 0; background:var(--c-hours); opacity:0.85;}
-  .hbar-val{font-size:11px; font-weight:700; color:var(--navy); margin-bottom:4px;}
-  .hbar-sub{font-size:10px; font-weight:700; color:var(--c-manhour); margin-top:4px;}
-  .hbar-year{font-size:12px; color:var(--sub); margin-top:8px; font-weight:600;}
+  .dash{width:18px; height:3px; border-radius:2px; display:inline-block;}
 
   table{width:100%; border-collapse:collapse; font-size:13.5px;}
   th{text-align:right; font-size:11.5px; color:var(--sub); font-weight:700; padding:0 8px 10px; border-bottom:1px solid var(--line); white-space:nowrap;}
@@ -110,20 +96,24 @@
     .kpi-grid{grid-template-columns:repeat(2,1fr);}
     .row-2{grid-template-columns:1fr;}
   }
+  @media (max-width: 560px){
+    .wrap{padding:20px 14px 40px;}
+    .section{padding:20px 16px;}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="header">
-    <h1>📈 연도별 교육 실적 대시보드<span class="badge">2019–2025</span></h1>
-  </div>
+  <header class="dash-head">
+    <h1>연도별 교육실적 대시보드<span class="yr">2019–2025</span></h1>
+    <div class="basis">기준일 {{BASIS_DATE}}</div>
+  </header>
 
   <div class="conclusion">{{CONCLUSION}}</div>
 
   <div class="core-row">
     <div class="core-title">핵심 지표 (2025년 기준, 전년 대비)</div>
-    <div class="updated">기준일 {{BASIS_DATE}}</div>
   </div>
 
   <div class="kpi-grid" id="kpiGrid"></div>
@@ -132,7 +122,7 @@
     <div class="section">
       <div class="section-title">예산 계획 vs 실적 추이</div>
       <div class="section-sub">연도별 교육 예산 계획 및 실적 (단위: 백만원)</div>
-      <div class="gbars" id="budgetBars"></div>
+      <div class="chart-box"><canvas id="budgetChart"></canvas></div>
       <div class="legend">
         <div class="legend-item"><span class="dot" style="background:var(--c-plan)"></span>예산 계획</div>
         <div class="legend-item"><span class="dot" style="background:var(--c-actual)"></span>예산 실적</div>
@@ -142,10 +132,8 @@
     <div class="section">
       <div class="section-title">교육 인시율 추이</div>
       <div class="section-sub">총 교육시간 ÷ 총 근무시간 × 100 (%)</div>
-      <div class="linechart-wrap">
-        <svg class="linechart" id="manhourChart" viewBox="0 0 620 200" preserveAspectRatio="none"></svg>
-      </div>
-      <div class="line-labels" id="manhourLabels"></div>
+      <div class="chart-box"><canvas id="manhourChart"></canvas></div>
+      <div class="legend"><div class="legend-item"><span class="dash" style="background:var(--c-manhour)"></span>교육 인시율(%)</div></div>
     </div>
   </div>
 
@@ -153,16 +141,18 @@
     <div class="section">
       <div class="section-title">교육 투자율 추이</div>
       <div class="section-sub">예산 실적 ÷ 매출액 × 100 (%)</div>
-      <div class="linechart-wrap">
-        <svg class="linechart" id="investChart" viewBox="0 0 620 200" preserveAspectRatio="none"></svg>
-      </div>
-      <div class="line-labels" id="investLabels"></div>
+      <div class="chart-box"><canvas id="investChart"></canvas></div>
+      <div class="legend"><div class="legend-item"><span class="dash" style="background:var(--c-invest)"></span>교육 투자율(%)</div></div>
     </div>
 
     <div class="section">
       <div class="section-title">총 교육시간 &amp; 1인당 평균 교육시간</div>
-      <div class="section-sub">막대: 전사 총 교육시간(h) · 상단 숫자: 1인당 평균(h)</div>
-      <div class="hbars" id="hoursBars"></div>
+      <div class="section-sub">막대: 전사 총 교육시간(h) · 꺾은선: 1인당 평균 교육시간(h)</div>
+      <div class="chart-box"><canvas id="hoursChart"></canvas></div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:var(--c-hours)"></span>총 교육시간(h)</div>
+        <div class="legend-item"><span class="dash" style="background:var(--c-manhour)"></span>1인당 평균(h)</div>
+      </div>
     </div>
   </div>
 
@@ -227,87 +217,68 @@ kpis.forEach(k=>{
   kpiGrid.appendChild(el);
 });
 
-/* ---------- Budget grouped bar chart ---------- */
-const budgetBars = document.getElementById('budgetBars');
-const maxBudget = Math.max(...trendYears.map(d=>Math.max(d.plan,d.actual)));
-trendYears.forEach(d=>{
-  const planH = d.plan/maxBudget*100;
-  const actualH = d.actual/maxBudget*100;
-  const col = document.createElement('div');
-  col.className='gbar-col';
-  col.innerHTML = `
-    <div class="gbar-pair">
-      <div class="gbar" style="height:${planH}%; background:var(--c-plan);"><span class="gbar-val">${Math.round(d.plan/1e6)}</span></div>
-      <div class="gbar" style="height:${actualH}%; background:var(--c-actual);"><span class="gbar-val" style="color:var(--c-actual)">${Math.round(d.actual/1e6)}</span></div>
-    </div>
-    <div class="gbar-year">${d.year}</div>
-  `;
-  budgetBars.appendChild(col);
+/* ---------- 차트 공통 규칙 (채용 대시보드 월별·부서별과 동일) ----------
+   값 라벨: 꺾은선은 점 위쪽, 테두리·배경 없는 선 색 글씨 / 막대는 막대 안 흰 숫자(짧으면 위)
+   좌우 값축 없음, 선 굵기 2.5 · 흰 속 점 4 · 곡선 0.35 */
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family = "'Pretendard','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+Chart.defaults.color = '#374151';
+Chart.defaults.animation = false;
+Chart.defaults.maintainAspectRatio = false;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.enabled = false;
+const C = { plan:'#C9CED8', actual:'#2F6FED', hours:'#16A34A', manhour:'#F97316', invest:'#7C3AED' };
+const years = trendYears.map(d => String(d.year));
+const xAx = (extra={}) => Object.assign({ grid:{display:false}, border:{display:false}, ticks:{color:'#374151', font:{size:12.5, weight:600}} }, extra);
+const lineDs = (data, color, extra={}) => Object.assign({ type:'line', data, borderColor:color, borderWidth:2.5, tension:0.35,
+  pointRadius:4, pointBackgroundColor:'#fff', pointBorderColor:color, pointBorderWidth:2, spanGaps:true, clip:false }, extra);
+const lineLabel = (color, fmt) => ({ align:'top', anchor:'center', offset:5, color, font:{size:12.5, weight:800},
+  textStrokeColor:'#fff', textStrokeWidth:3, formatter: v => v == null ? '' : fmt(v) });
+const barEl = (ctx) => ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.dataIndex];
+const tall = (ctx, min=22) => { const el = barEl(ctx); return el ? el.height > min : false; };
+const barLabel = (inside, outside, fmt, size=11.5) => ({
+  anchor:'end', align: ctx => tall(ctx) ? 'start' : 'end', offset: ctx => tall(ctx) ? 4 : 2,
+  color: ctx => tall(ctx) ? inside : outside, font:{size, weight:800}, formatter: v => v == null ? '' : fmt(v) });
+const maxOf = arr => Math.max(...arr.filter(v => v != null));
+const minOf = arr => Math.min(...arr.filter(v => v != null));
+/* 꺾은선만 있는 차트: 라벨이 잘리지 않도록 위아래 여유 */
+const lineRange = (arr) => { const lo = minOf(arr), hi = maxOf(arr), span = (hi - lo) || hi || 1;
+  return { min: Math.max(0, lo - span*0.6), max: hi + span*0.35 }; };
+
+/* 예산 계획 vs 실적 — 연도 그룹 사이 여백(categoryPercentage 0.7), 막대 굵기(barPercentage 0.85) */
+const planM = trendYears.map(d => d.plan ? Math.round(d.plan/1e6) : null);
+const actualM = trendYears.map(d => d.actual ? Math.round(d.actual/1e6) : null);
+new Chart(document.getElementById('budgetChart'), {
+  type:'bar',
+  data:{ labels: years, datasets:[
+    { label:'예산 계획', data: planM, backgroundColor: C.plan, borderRadius:4, categoryPercentage:0.7, barPercentage:0.85,
+      datalabels: barLabel('#334155', '#475569', v => v) },
+    { label:'예산 실적', data: actualM, backgroundColor: C.actual, borderRadius:4, categoryPercentage:0.7, barPercentage:0.85,
+      datalabels: barLabel('#fff', C.actual, v => v) } ] },
+  options:{ layout:{padding:{top:22}}, scales:{ x: xAx(), y:{ display:false, min:0, max: maxOf(planM.concat(actualM))*1.08 } } }
 });
 
-/* ---------- Line chart helper ---------- */
-function drawLineChart(svgId, labelsId, points, color, unit){
-  const svg = document.getElementById(svgId);
-  const labelsEl = document.getElementById(labelsId);
-  const W = 620, H = 200, padX = 36, padY = 26;
-  const valid = points.filter(p=>p.value!=null);
-  const maxV = Math.max(...valid.map(p=>p.value)) * 1.25;
-  const minV = 0;
-  const n = points.length;
-  const stepX = (W - padX*2) / (n-1);
+/* 교육 인시율 / 교육 투자율 — 꺾은선 */
+const manhour = trendYears.map(d => d.manhourRate);
+const invest = trendYears.map(d => d.investRate);
+const lineChart = (id, data, color) => new Chart(document.getElementById(id), {
+  data:{ labels: years, datasets:[ lineDs(data, color, { datalabels: lineLabel(color, v => v + '%') }) ] },
+  options:{ layout:{padding:{top:24, left:18, right:18}}, scales:{ x: xAx({offset:true}), y: Object.assign({display:false}, lineRange(data)) } }
+});
+lineChart('manhourChart', manhour, C.manhour);
+lineChart('investChart', invest, C.invest);
 
-  const coords = points.map((p,i)=>{
-    if(p.value==null) return null;
-    const x = padX + i*stepX;
-    const y = H - padY - ((p.value-minV)/(maxV-minV))*(H-padY*2);
-    return {x,y,value:p.value};
-  });
-
-  let path = '';
-  coords.forEach((c,i)=>{
-    if(!c){ path += ''; return; }
-    path += (path==='' ? `M${c.x},${c.y}` : ` L${c.x},${c.y}`);
-  });
-
-  let svgContent = `<polyline points="${coords.filter(c=>c).map(c=>`${c.x},${c.y}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  coords.forEach(c=>{
-    if(!c) return;
-    svgContent += `<circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}"/>`;
-    svgContent += `<text x="${c.x}" y="${c.y-10}" font-size="11" font-weight="700" fill="${color}" text-anchor="middle">${c.value}${unit}</text>`;
-  });
-  // baseline
-  svgContent = `<line x1="${padX}" y1="${H-padY}" x2="${W-padX}" y2="${H-padY}" stroke="#E7EAEF" stroke-width="1"/>` + svgContent;
-
-  svg.innerHTML = svgContent;
-
-  labelsEl.innerHTML = '';
-  points.forEach(p=>{
-    const span = document.createElement('span');
-    span.textContent = p.label;
-    labelsEl.appendChild(span);
-  });
-}
-
-drawLineChart('manhourChart', 'manhourLabels',
-  trendYears.map(d=>({label:d.year, value:d.manhourRate})), '#F97316', '%');
-
-drawLineChart('investChart', 'investLabels',
-  trendYears.map(d=>({label:d.year, value:d.investRate})), '#7C3AED', '%');
-
-/* ---------- Hours bar chart ---------- */
-const hoursBars = document.getElementById('hoursBars');
-const maxHours = Math.max(...trendYears.map(d=>d.hours));
-trendYears.forEach(d=>{
-  const h = d.hours/maxHours*100;
-  const col = document.createElement('div');
-  col.className='hbar-col';
-  col.innerHTML = `
-    <div class="hbar-val">${d.hours.toLocaleString()}h</div>
-    <div class="hbar" style="height:${h}%"></div>
-    <div class="hbar-sub">1인 ${d.perPerson}h</div>
-    <div class="hbar-year">${d.year}</div>
-  `;
-  hoursBars.appendChild(col);
+/* 총 교육시간(막대) & 1인당 평균(꺾은선) */
+const hours = trendYears.map(d => d.hours);
+const perP = trendYears.map(d => d.perPerson);
+new Chart(document.getElementById('hoursChart'), {
+  data:{ labels: years, datasets:[
+    lineDs(perP, C.manhour, { yAxisID:'y1', order:0, datalabels: lineLabel(C.manhour, v => v + 'h') }),
+    { type:'bar', data: hours, backgroundColor: C.hours, borderRadius:4, categoryPercentage:0.7, barPercentage:0.85, order:1,
+      datalabels: barLabel('#fff', C.hours, v => v.toLocaleString(), 11) } ] },
+  options:{ layout:{padding:{top:24}}, scales:{ x: xAx(),
+    y:{ display:false, min:0, max: maxOf(hours)*1.9 },
+    y1:{ display:false, min: Math.max(0, minOf(perP) - (maxOf(perP)-minOf(perP))*2.2), max: maxOf(perP) + (maxOf(perP)-minOf(perP))*0.25 } } }
 });
 
 /* ---------- Data table ---------- */
