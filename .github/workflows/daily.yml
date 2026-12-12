@@ -2,8 +2,8 @@ name: 연도별 교육실적 대시보드 갱신
 
 on:
   schedule:
-    # 매일 07:20 KST = 22:20 UTC (전날). 다른 대시보드와 겹치지 않게 분리
-    - cron: '20 22 * * *'
+    # 매일 07:27 KST = 22:27 UTC (전날)
+    - cron: '27 22 * * *'
   workflow_dispatch:
 
 permissions:
