@@ -2,8 +2,8 @@ name: 연도별 교육실적 대시보드 갱신
 
 on:
   schedule:
-    # 매월 1일 09:27 KST = 1일 00:27 UTC
-    - cron: '27 0 1 * *'
+    # 매월 1일 09:47 KST = 1일 00:47 UTC
+    - cron: '47 0 1 * *'
   workflow_dispatch:
 
 permissions:
