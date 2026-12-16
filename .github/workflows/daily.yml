@@ -2,8 +2,8 @@ name: 연도별 교육실적 대시보드 갱신
 
 on:
   schedule:
-    # 매월 2일 01:00 KST = 1일 16:00 UTC (월초 경계)
-    - cron: '0 16 1 * *'
+    # 매일 16:00 UTC = 01:00 KST. 예약 실행은 한국 날짜 1일일 때만 배포(아래 게이트)
+    - cron: '0 16 * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,12 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           TZ: Asia/Seoul
-        run: python3 scripts/build.py
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Seoul date +%d)" != "01" ]; then
+            echo "한국 날짜 $(TZ=Asia/Seoul date +%m-%d) — 1일이 아니므로 건너뜀(배포 없음)"
+            exit 0
+          fi
+          python3 scripts/build.py
       - name: 변경분 커밋 (Netlify 자동 배포 트리거)
         run: |
           git config user.name "github-actions[bot]"
